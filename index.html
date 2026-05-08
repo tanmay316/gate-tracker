@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GATE 2027 Tracker</title>
+    <meta name="description" content="Premium GATE 2027 CS and DA preparation tracker with analytics, pomodoro timer, and study tools">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    <canvas id="confettiCanvas"></canvas>
+
+        <div class="auth-overlay" id="authOverlay">
+            <div class="auth-card glass-card">
+                <div class="logo-icon-wrapper" style="margin: 0 auto 20px;">
+                    <i data-lucide="target" class="logo-icon text-accent"></i>
+                </div>
+                <h2>GATE 2027 Tracker</h2>
+                <p class="text-muted" style="margin-bottom: 20px;">Sign in to sync your progress securely.</p>
+                
+                <div style="display:flex; flex-direction:column; gap:12px; margin-bottom: 20px;">
+                    <input type="email" id="authEmail" placeholder="Email address" class="pom-input" style="width:100%; text-align:left; padding:12px;">
+                    <input type="password" id="authPassword" placeholder="Password" class="pom-input" style="width:100%; text-align:left; padding:12px;">
+                    <div style="display:flex; gap:12px;">
+                        <button class="btn btn-primary" id="emailSignInBtn" style="flex:1;">Log In</button>
+                        <button class="btn btn-ghost" id="emailSignUpBtn" style="flex:1; border: 1px solid var(--border-glass);">Sign Up</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px; color:var(--text-muted); font-size:0.8rem;">
+                    <div style="flex:1; height:1px; background:var(--border-glass);"></div>
+                    OR
+                    <div style="flex:1; height:1px; background:var(--border-glass);"></div>
+                </div>
+
+                <button class="btn btn-ghost w-full" id="googleSignInBtn" style="gap: 12px; font-size: 1rem; padding: 14px; border: 1px solid var(--border-glass); background: var(--bg-glass);">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                    Continue with Google
+                </button>
+            </div>
+        </div>
+
+        <div class="app" id="mainApp" style="display: none;">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <div class="logo">
+                        <div class="logo-icon-wrapper">
+                            <i data-lucide="target" class="logo-icon text-accent"></i>
+                        </div>
+                        <div>
+                            <h1 class="gradient-text">GATE 2027 Tracker</h1>
+                            <p class="subtitle">CS + DA - 80+ Target</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="countdown" id="countdown">
+                        <div class="countdown-ring-container">
+                            <svg class="progress-ring" width="56" height="56">
+                                <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.1)" stroke-width="4" fill="transparent" r="24" cx="28" cy="28"/>
+                                <circle class="progress-ring__circle" id="daysRing" stroke="url(#gradient)" stroke-width="4" fill="transparent" r="24" cx="28" cy="28"/>
+                                <defs>
+                                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#8B84FF" />
+                                        <stop offset="100%" stop-color="#34d399" />
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                            <div class="countdown-days">
+                                <span id="days-left" class="mono-num">0</span>
+                                <small>Days</small>
+                            </div>
+                        </div>
+                        <div class="timer-container glass-card">
+                            <div class="pulsing-dot"></div>
+                            <span id="hours-left" class="mono-num">00:00:00</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-icon glass-card" id="themeToggleBtn" title="Toggle Light/Dark Theme" aria-label="Toggle Theme">
+                        <i data-lucide="moon"></i>
+                    </button>
+                    <button class="btn btn-ghost glass-card" id="logoutBtn" title="Log out">
+                        <i data-lucide="log-out"></i> Log Out
+                    </button>
+                    <button class="btn btn-ghost glass-card" id="resetBtn" title="Reset all progress">
+                        <i data-lucide="rotate-ccw"></i> Reset
+                    </button>
+            </div>
+        </header>
+
+        <!-- Motivational Quote Banner -->
+        <div class="quote-banner glass-card" id="quoteBanner">
+            <div class="quote-icon"><i data-lucide="sparkles"></i></div>
+            <p class="quote-text" id="quoteText">Loading inspiration...</p>
+            <span class="quote-author" id="quoteAuthor"></span>
+        </div>
+
+        <!-- Stats Bar -->
+        <section class="stats-grid">
+            <div class="stat-card glass-card">
+                <div class="stat-header">
+                    <div class="stat-icon-wrapper accent-purple"><i data-lucide="check-circle-2"></i></div>
+                    <span class="stat-label">Overall Progress</span>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-value mono-num" id="overallProgress">0%</span>
+                    <div class="stat-sub"><span id="topicsCompleted">0/0</span> Topics Done</div>
+                </div>
+            </div>
+            <div class="stat-card glass-card">
+                <div class="stat-header">
+                    <div class="stat-icon-wrapper accent-orange"><i data-lucide="flame" id="streakIcon"></i></div>
+                    <span class="stat-label">Day Streak</span>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-value mono-num" id="streak">0</span>
+                    <div class="stat-sub">Keep it up!</div>
+                </div>
+            </div>
+            <div class="stat-card glass-card">
+                <div class="stat-header">
+                    <div class="stat-icon-wrapper accent-teal"><i data-lucide="clock"></i></div>
+                    <span class="stat-label">Total Hours</span>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-value mono-num" id="totalHours">0</span>
+                </div>
+                <div class="sparkline" id="hoursSparkline"></div>
+            </div>
+            <div class="stat-card glass-card">
+                <div class="stat-header">
+                    <div class="stat-icon-wrapper accent-blue"><i data-lucide="calendar-days"></i></div>
+                    <span class="stat-label">Days Studied</span>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-value mono-num" id="totalDaysStudied">0</span>
+                </div>
+                <div class="sparkline" id="daysSparkline"></div>
+            </div>
+        </section>
+
+        <!-- Achievements Row -->
+        <section class="achievements-row" id="achievementsRow">
+            <div class="achievements-header">
+                <h3><i data-lucide="trophy"></i> Achievements</h3>
+                <span class="achievements-count" id="achievementsCount">0/0 Unlocked</span>
+            </div>
+            <div class="achievements-grid" id="achievementsGrid"></div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs-wrapper">
+            <nav class="tabs glass-card">
+                <div class="tab-indicator"></div>
+                <button class="tab active" data-tab="schedule"><i data-lucide="list-todo"></i> Schedule</button>
+                <button class="tab" data-tab="daily"><i data-lucide="activity"></i> Daily Log</button>
+                <button class="tab" data-tab="subjects"><i data-lucide="pie-chart"></i> Subjects</button>
+                <button class="tab" data-tab="analytics"><i data-lucide="bar-chart-3"></i> Analytics</button>
+                <button class="tab" data-tab="notes"><i data-lucide="notebook-pen"></i> Notes</button>
+                <button class="tab" data-tab="resources"><i data-lucide="library"></i> Resources</button>
+            </nav>
+            <button class="btn btn-icon glass-card flag-toggle-btn" id="flagToggleBtn" title="Flagged Topics">
+                <i data-lucide="bookmark"></i>
+                <span class="flag-badge" id="revisionCount" style="display:none;">0</span>
+            </button>
+        </div>
+
+        <!-- Revision Dropdown Panel -->
+        <div class="revision-dropdown glass-card" id="revisionListSection" style="display:none;">
+            <div class="revision-list-header">
+                <h3><i data-lucide="bookmark"></i> Flagged for Revision</h3>
+            </div>
+            <ul class="revision-list" id="revisionList"></ul>
+        </div>
+
+        <!-- Tab: Schedule -->
+        <section class="tab-content active" id="tab-schedule">
+
+            <div class="phase-selector-container">
+                <div class="phase-selector glass-card">
+                    <button class="phase-btn active" data-phase="1">
+                        <div class="phase-info">Phase 1<span>Foundation</span></div>
+                        <div class="phase-progress"><div class="phase-progress-fill" style="width: 0%"></div></div>
+                    </button>
+                    <button class="phase-btn" data-phase="2">
+                        <div class="phase-info">Phase 2<span>CS Core</span></div>
+                        <div class="phase-progress"><div class="phase-progress-fill" style="width: 0%"></div></div>
+                    </button>
+                    <button class="phase-btn" data-phase="3">
+                        <div class="phase-info">Phase 3<span>DA Core</span></div>
+                        <div class="phase-progress"><div class="phase-progress-fill" style="width: 0%"></div></div>
+                    </button>
+                    <button class="phase-btn" data-phase="4">
+                        <div class="phase-info">Phase 4<span>Revision</span></div>
+                        <div class="phase-progress"><div class="phase-progress-fill" style="width: 0%"></div></div>
+                    </button>
+                    <button class="phase-btn" data-phase="5">
+                        <div class="phase-info">Phase 5<span>Mocks</span></div>
+                        <div class="phase-progress"><div class="phase-progress-fill" style="width: 0%"></div></div>
+                    </button>
+                </div>
+            </div>
+            <div id="schedule-content"></div>
+        </section>
+
+        <!-- Tab: Daily Log -->
+        <section class="tab-content" id="tab-daily">
+            <div class="daily-layout">
+                <!-- Left Column: Study Log -->
+                <div class="daily-column">
+                    <h2 style="margin-bottom:16px;">Today's Study Log</h2>
+                    <form class="daily-form glass-card" id="dailyForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Hours Studied</label>
+                                <input type="number" id="hoursInput" min="0" max="16" step="0.5" placeholder="e.g. 4.5">
+                            </div>
+                            <div class="form-group">
+                                <label>Subject Focus</label>
+                                <select id="subjectSelect">
+                                    <option value="">Select subject...</option>
+                                    <optgroup label="Common">
+                                        <option value="linear-algebra">Linear Algebra</option>
+                                        <option value="probability">Probability & Statistics</option>
+                                        <option value="calculus">Calculus & Optimization</option>
+                                        <option value="programming">Programming (C/Python)</option>
+                                        <option value="dsa">Data Structures & Algorithms</option>
+                                        <option value="dbms">DBMS</option>
+                                        <option value="aptitude">General Aptitude</option>
+                                    </optgroup>
+                                    <optgroup label="CS Only">
+                                        <option value="digital-logic">Digital Logic</option>
+                                        <option value="coa">Computer Organization</option>
+                                        <option value="toc">Theory of Computation</option>
+                                        <option value="compiler">Compiler Design</option>
+                                        <option value="os">Operating Systems</option>
+                                        <option value="cn">Computer Networks</option>
+                                    </optgroup>
+                                    <optgroup label="DA Only">
+                                        <option value="ml">Machine Learning</option>
+                                        <option value="ai">Artificial Intelligence</option>
+                                        <option value="warehousing">Data Warehousing</option>
+                                    </optgroup>
+                                    <optgroup label="Practice">
+                                        <option value="pyq">PYQ Solving</option>
+                                        <option value="mock">Mock Test</option>
+                                        <option value="revision">Revision</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>What did you study? (brief notes)</label>
+                            <textarea id="notesInput" rows="3" placeholder="e.g. Completed eigenvalues & eigenvectors..."></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Mood / Confidence</label>
+                                <div class="mood-selector">
+                                    <button type="button" class="mood-btn" data-mood="Struggled" title="Struggled"><i data-lucide="frown"></i></button>
+                                    <button type="button" class="mood-btn" data-mood="Okay" title="Okay"><i data-lucide="meh"></i></button>
+                                    <button type="button" class="mood-btn" data-mood="Good" title="Good"><i data-lucide="smile"></i></button>
+                                    <button type="button" class="mood-btn" data-mood="Great" title="Great"><i data-lucide="laugh"></i></button>
+                                    <button type="button" class="mood-btn" data-mood="On Fire" title="On Fire"><i data-lucide="flame"></i></button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>PYQs Solved</label>
+                                <input type="number" id="pyqCount" min="0" max="100" placeholder="0">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-full">Save Today's Log</button>
+                    </form>
+                    <h3 style="margin-top:24px;">Recent Logs</h3>
+                    <div id="logEntries"></div>
+                    <div class="glass-card chart-card" style="margin-top:24px;">
+                        <h3>Daily Hours Trend</h3>
+                        <div id="dailyHoursChart"></div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Mock Score Tracker -->
+                <div class="daily-column">
+                    <h2 style="margin-bottom:16px;">Mock Test Score Tracker</h2>
+                    <form class="mock-form glass-card" id="mockForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Paper</label>
+                                <select id="mockPaper">
+                                    <option value="CS">CS</option>
+                                    <option value="DA">DA</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Score</label>
+                                <input type="number" id="mockScore" min="0" max="100" step="0.5" placeholder="e.g. 68.5">
+                            </div>
+                            <div class="form-group">
+                                <label>Total Marks</label>
+                                <input type="number" id="mockTotal" min="1" max="100" value="100" placeholder="100">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Notes (optional)</label>
+                            <input type="text" id="mockNotes" placeholder="e.g. Weak in OS, strong in DSA">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-full">Add Mock Score</button>
+                    </form>
+                    <div class="mock-stats-row" id="mockStatsRow" style="display:none;">
+                        <div class="mock-stat glass-card">
+                            <span class="stat-label">Best Score</span>
+                            <span class="stat-value mono-num" id="mockBest">0</span>
+                        </div>
+                        <div class="mock-stat glass-card">
+                            <span class="stat-label">Average</span>
+                            <span class="stat-value mono-num" id="mockAvg">0</span>
+                        </div>
+                        <div class="mock-stat glass-card">
+                            <span class="stat-label">Latest</span>
+                            <span class="stat-value mono-num" id="mockLatest">0</span>
+                        </div>
+                    </div>
+                    <div id="mockEntries"></div>
+                    <div class="glass-card chart-card" id="mockChartCard" style="display:none;">
+                        <h3>Score Trend</h3>
+                        <div id="mockTrendChart"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Subjects -->
+        <section class="tab-content" id="tab-subjects">
+            <div class="subjects-header">
+                <h2>Subject-wise Progress</h2>
+                <div class="donut-chart-container glass-card">
+                    <div id="overallDonutChart"></div>
+                </div>
+            </div>
+            <div class="subject-grid" id="subjectGrid"></div>
+        </section>
+
+        <!-- Tab: Analytics -->
+        <section class="tab-content" id="tab-analytics">
+            <h2>Study Analytics</h2>
+            <div class="analytics-stats-row">
+                <div class="analytics-stat glass-card">
+                    <div class="stat-icon-wrapper accent-teal"><i data-lucide="trending-up"></i></div>
+                    <div>
+                        <span class="stat-label">Avg Hours/Day</span>
+                        <span class="stat-value mono-num" id="avgHoursDay">0</span>
+                    </div>
+                </div>
+                <div class="analytics-stat glass-card">
+                    <div class="stat-icon-wrapper accent-purple"><i data-lucide="calendar-check"></i></div>
+                    <div>
+                        <span class="stat-label">Consistency (30d)</span>
+                        <span class="stat-value mono-num" id="consistencyScore">0%</span>
+                    </div>
+                </div>
+                <div class="analytics-stat glass-card">
+                    <div class="stat-icon-wrapper accent-orange"><i data-lucide="star"></i></div>
+                    <div>
+                        <span class="stat-label">Best Study Day</span>
+                        <span class="stat-value" id="bestStudyDay">--</span>
+                    </div>
+                </div>
+                <div class="analytics-stat glass-card">
+                    <div class="stat-icon-wrapper accent-blue"><i data-lucide="target"></i></div>
+                    <div>
+                        <span class="stat-label">Total PYQs Solved</span>
+                        <span class="stat-value mono-num" id="totalPYQs">0</span>
+                    </div>
+                </div>
+            </div>
+            <div class="analytics-charts">
+                <div class="glass-card chart-card">
+                    <h3>Weekly Study Hours</h3>
+                    <div id="weeklyHoursChart"></div>
+                </div>
+                <div class="glass-card chart-card">
+                    <h3>Time by Subject</h3>
+                    <div id="subjectTimeChart"></div>
+                </div>
+            </div>
+            
+            <!-- Weak Areas Dashboard -->
+            <div class="weak-areas-section">
+                <h3><i data-lucide="alert-triangle"></i> Focus Areas — Where You Need Work</h3>
+                <p class="text-muted" style="margin-bottom:16px;">Auto-analyzed from your flags, mock scores, and topic completion.</p>
+                <div class="weak-areas-grid" id="weakAreasGrid">
+                    <div class="empty-state"><i data-lucide="check-circle" class="empty-icon"></i>No weak areas detected yet. Keep studying!</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Notes -->
+        <section class="tab-content" id="tab-notes">
+            <div class="notes-header">
+                <h2>Quick Notes & Formulas</h2>
+                <p class="text-muted">Store key formulas, shortcuts, revision notes, and upload files per subject.</p>
+            </div>
+            <div class="notes-add glass-card">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Subject</label>
+                        <select id="noteSubject">
+                            <option value="">Select subject...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Title</label>
+                        <input type="text" id="noteTitle" placeholder="e.g. Eigenvalue shortcuts">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Content</label>
+                    <textarea id="noteContent" rows="4" placeholder="Write your formula, shortcut, or key concept here..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Attach File (optional, max 10MB)</label>
+                    <div class="file-upload-area" id="fileDropZone">
+                        <i data-lucide="upload-cloud" style="width:32px;height:32px;color:var(--text-muted);"></i>
+                        <p>Drag & drop or click to upload</p>
+                        <span class="text-muted" style="font-size:0.75rem;">Supports: Images, PDF, Word, Text</span>
+                        <input type="file" id="noteFileInput" accept=".txt,.pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" style="display:none;">
+                    </div>
+                    <div id="filePreview" style="display:none; margin-top:8px;"></div>
+                </div>
+                <button class="btn btn-primary" id="addNoteBtn">Add Note</button>
+            </div>
+            <div class="notes-list" id="notesList"></div>
+        </section>
+
+        <!-- Tab: Resources -->
+        <section class="tab-content" id="tab-resources">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <h2 style="margin: 0;">Free Study Resources</h2>
+                <button class="btn btn-primary" onclick="document.getElementById('addResourceForm').style.display='block'; this.style.display='none';"><i data-lucide="plus"></i> Add Custom</button>
+            </div>
+            
+            <div class="notes-add glass-card" id="addResourceForm" style="display: none; margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3>Add Custom Resource</h3>
+                    <button class="btn btn-icon" onclick="document.getElementById('addResourceForm').style.display='none'; document.querySelector('#tab-resources .btn-primary').style.display='flex';"><i data-lucide="x"></i></button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Section / Subject Title</label>
+                        <input type="text" id="customResourceSection" placeholder="e.g. My Notes or DBMS">
+                    </div>
+                    <div class="form-group">
+                        <label>Resource Title</label>
+                        <input type="text" id="customResourceTitle" placeholder="e.g. Important Links">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>URL (Optional)</label>
+                    <input type="url" id="customResourceUrl" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label>Or Attach File (max 10MB)</label>
+                    <div class="file-upload-area" id="resourceFileDropZone">
+                        <i data-lucide="upload-cloud" style="width:32px;height:32px;color:var(--text-muted);"></i>
+                        <p>Drag & drop or click to upload</p>
+                        <input type="file" id="resourceFileInput" accept=".txt,.pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" style="display:none;">
+                    </div>
+                    <div id="resourceFilePreview" style="display:none; margin-top:8px;"></div>
+                </div>
+                <button class="btn btn-primary" id="addCustomResourceBtn">Save Resource</button>
+            </div>
+            
+            <div class="resource-sections" id="resourceSections"></div>
+        </section>
+
+    <!-- Pomodoro Floating Panel -->
+    <button class="pomodoro-fab glass-card" id="pomodoroFab" title="Pomodoro Timer">
+        <i data-lucide="timer"></i>
+    </button>
+    <div class="pomodoro-panel glass-card" id="pomodoroPanel" style="display:none;">
+        <div class="pomodoro-header">
+            <h3>Focus Timer</h3>
+            <button class="btn btn-icon" id="pomodoroClose"><i data-lucide="x"></i></button>
+        </div>
+        <div class="pomodoro-ring-container">
+            <svg class="pomodoro-ring" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="6"/>
+                <circle id="pomodoroRingCircle" cx="60" cy="60" r="54" fill="none" stroke="url(#pomGradient)" stroke-width="6" stroke-linecap="round"/>
+                <defs>
+                    <linearGradient id="pomGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#a78bfa"/>
+                        <stop offset="100%" stop-color="#2dd4bf"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+            <div class="pomodoro-time">
+                <span id="pomodoroDisplay" class="mono-num">25:00</span>
+                <span id="pomodoroLabel" class="pomodoro-label">Focus</span>
+            </div>
+        </div>
+        <div class="pomodoro-controls">
+            <button class="btn btn-primary" id="pomodoroStart">Start</button>
+            <button class="btn glass-card" id="pomodoroReset"><i data-lucide="rotate-ccw"></i></button>
+        </div>
+        <div class="pomodoro-settings">
+            <div class="pom-setting">
+                <label>Work</label>
+                <input type="number" id="pomWorkMin" value="25" min="1" max="60" class="pom-input">
+                <span>min</span>
+            </div>
+            <div class="pom-setting">
+                <label>Break</label>
+                <input type="number" id="pomBreakMin" value="5" min="1" max="30" class="pom-input">
+                <span>min</span>
+            </div>
+        </div>
+        <div class="pomodoro-sessions">
+            <i data-lucide="zap"></i>
+            <span id="pomodoroSessions">0</span> sessions today
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal glass-card">
+            <h3>Reset Progress?</h3>
+            <p>This action cannot be undone. All logs, notes, mock scores, and checked topics will be deleted.</p>
+            <div class="modal-actions">
+                <button class="btn btn-ghost" id="cancelReset">Cancel</button>
+                <button class="btn btn-primary btn-danger" id="confirmReset">Yes, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    </div> <!-- end mainApp -->
+
+    <script src="firebase-config.js?v=9"></script>
+    <script src="schedule-data.js?v=9"></script>
+    <script src="app.js?v=9"></script>
+    <script src="features.js?v=9"></script>
+</body>
+</html>
